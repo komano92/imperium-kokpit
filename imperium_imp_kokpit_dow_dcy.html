@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IMPERIUM [IMP] — Kokpit Dowódcy (Space Pioneers Remaster)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS — IMPERIUM [IMP] NAVY & GOLD
+       ========================================================================== */
+    :root {
+      --bg-deep: #050f1f;
+      --bg-navy: #08162d;
+      --bg-panel: #0c203c;
+      --bg-card: #102747;
+      --bg-card-hover: #15325b;
+      --gold-dark: #a78235;
+      --gold-main: #d6aa42;
+      --gold-light: #f5d88b;
+      --text-main: #eee6d2;
+      --text-muted: #9eb0cc;
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.14);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --border-gold: 1px solid rgba(214, 170, 66, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #102747 0%, #08162d 48%, #050f1f 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--gold-dark); border-radius: 4px; }
+
+    /* ==========================================================================
+       TOP COMMAND BAR
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(8, 22, 45, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--gold-main);
+      padding: 12px 18px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    .topbar-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-block { display: flex; flex-direction: column; gap: 4px; }
+    .brand-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .brand-title { font-size: 1.05rem; font-weight: 800; color: var(--gold-light); letter-spacing: 0.4px; }
+    .fairplay-badge {
+      font-size: 0.72rem; font-weight: 700; color: #86efac;
+      background: var(--success-bg); border: 1px solid rgba(34, 197, 94, 0.4);
+      padding: 2px 9px; border-radius: 999px;
+    }
+
+    .status-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      background: var(--bg-panel); border: var(--border-gold);
+      padding: 6px 12px; border-radius: var(--radius-md); font-size: 0.82rem;
+    }
+    .cet-clock {
+      font-weight: 700; color: var(--gold-light); font-variant-numeric: tabular-nums;
+      padding-right: 10px; border-right: 1px solid rgba(214, 170, 66, 0.3);
+    }
+    .account-status strong { color: var(--gold-light); }
+
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 12px; font-size: 0.82rem; font-weight: 600;
+      border-radius: var(--radius-sm); border: 1px solid var(--gold-dark);
+      background: var(--bg-card); color: var(--text-main);
+      cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-card-hover); border-color: var(--gold-light); transform: translateY(-1px); }
+    .btn-gold { background: linear-gradient(135deg, #d6aa42, #a78235); color: #08162d; border-color: var(--gold-light); font-weight: 700; }
+    .btn-gold:hover { background: linear-gradient(135deg, #f5d88b, #d6aa42); color: #050f1f; }
+    .btn-success { border-color: var(--success); background: var(--success-bg); color: #86efac; }
+    .btn-danger { border-color: var(--danger); background: var(--danger-bg); color: #fca5a5; }
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; }
+
+    /* ==========================================================================
+       NAVIGATION TABS
+       ========================================================================== */
+    .nav-bar {
+      max-width: 1460px; margin: 14px auto 0; padding: 0 18px;
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .nav-tab {
+      flex: 1 1 160px; padding: 10px 14px;
+      background: var(--bg-panel); border: 1px solid rgba(214, 170, 66, 0.25);
+      border-radius: var(--radius-md); color: var(--text-muted);
+      font-weight: 700; font-size: 0.85rem; cursor: pointer; text-align: center;
+      transition: all 0.18s ease;
+    }
+    .nav-tab:hover { background: var(--bg-card); color: var(--gold-light); }
+    .nav-tab.active {
+      background: linear-gradient(135deg, rgba(214, 170, 66, 0.22), rgba(16, 39, 71, 0.95));
+      border-color: var(--gold-main); color: var(--gold-light);
+      box-shadow: 0 0 14px rgba(214, 170, 66, 0.18);
+    }
+
+    /* ==========================================================================
+       MAIN CONTAINER, CARDS & GRIDS
+       ========================================================================== */
+    .main-container { max-width: 1460px; margin: 16px auto 48px; padding: 0 18px; }
+    .tab-content { display: none; animation: fadeIn 0.2s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--bg-panel); border: var(--border-gold);
+      border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(214, 170, 66, 0.2);
+    }
+    .card-title { font-size: 0.98rem; font-weight: 700; color: var(--gold-light); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .kpi-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 600; }
+    .kpi-value { font-size: 1.28rem; font-weight: 800; color: var(--gold-light); margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    .split-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+
+    /* Dropzone & Welcome */
+    .dropzone {
+      border: 2px dashed var(--gold-dark); background: rgba(16, 39, 71, 0.55);
+      border-radius: var(--radius-md); padding: 24px 18px; text-align: center;
+      transition: all 0.2s ease; margin-bottom: 16px;
+    }
+    .dropzone.dragover { border-color: var(--gold-light); background: rgba(214, 170, 66, 0.14); }
+    .dropzone h2 { color: var(--gold-light); font-size: 1.15rem; margin-bottom: 8px; }
+    .dropzone p { color: var(--text-muted); font-size: 0.86rem; max-width: 720px; margin: 0 auto 14px; }
+
+    /* Planet Cards */
+    .planets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 15px; margin-bottom: 18px; }
+    .planet-card {
+      background: var(--bg-card); border: var(--border-gold); border-radius: var(--radius-md);
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .planet-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .planet-name { font-size: 1.02rem; font-weight: 800; color: var(--gold-light); }
+    .coords-pill { font-size: 0.78rem; color: var(--info); font-weight: 700; background: var(--info-bg); padding: 2px 7px; border-radius: 6px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-ok { background: var(--success-bg); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge-warn { background: var(--warn-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-danger { background: var(--danger-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-gold { background: rgba(214, 170, 66, 0.2); color: var(--gold-light); border: 1px solid var(--gold-dark); }
+
+    .res-row { display: flex; flex-direction: column; gap: 3px; font-size: 0.8rem; margin-bottom: 6px; }
+    .res-row-head { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; gap: 8px; }
+    .progress-track { width: 100%; height: 7px; background: var(--bg-deep); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .fill-m { background: linear-gradient(90deg, #94a3b8, #e2e8f0); }
+    .fill-k { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .fill-t { background: linear-gradient(90deg, #059669, #34d399); }
+    .fill-gold { background: linear-gradient(90deg, #a78235, #f5d88b); }
+    .fill-ok { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .fill-danger { background: linear-gradient(90deg, #dc2626, #f87171) !important; }
+
+    .planet-meta { font-size: 0.76rem; color: var(--text-muted); background: rgba(8, 22, 45, 0.65); padding: 8px 10px; border-radius: var(--radius-sm); }
+
+    /* Forms & Tables */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 0.75rem; color: var(--gold-light); font-weight: 600; }
+    input[type="text"], input[type="number"], input[type="time"], select {
+      background: var(--bg-navy); border: 1px solid rgba(214, 170, 66, 0.35);
+      color: var(--text-main); padding: 8px 10px; border-radius: var(--radius-sm);
+      font-size: 0.84rem; font-family: inherit; width: 100%;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--gold-light); box-shadow: 0 0 0 2px rgba(214, 170, 66, 0.2); }
+
+    .check-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px; font-size: 0.82rem; }
+    .check-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--gold-main); }
+
+    .table-wrap { width: 100%; overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid rgba(214, 170, 66, 0.22); }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    table.data-table th {
+      background: var(--bg-navy); color: var(--gold-light); text-align: left;
+      padding: 9px 11px; font-weight: 700; border-bottom: 1px solid var(--gold-dark); white-space: nowrap;
+    }
+    table.data-table td { padding: 8px 11px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: middle; }
+    table.data-table tr:hover td { background: rgba(214, 170, 66, 0.06); }
+    table.data-table tr.row-highlight td { background: rgba(34, 197, 94, 0.18); border-top: 1px solid var(--success); border-bottom: 1px solid var(--success); }
+
+    /* Galaxy 20x20 Map */
+    .galaxy-layout { display: grid; grid-template-columns: minmax(290px, 560px) 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .galaxy-layout { grid-template-columns: 1fr; } }
+    .torus-grid {
+      display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px;
+      background: var(--bg-deep); padding: 6px; border-radius: var(--radius-md); border: var(--border-gold);
+    }
+    .torus-cell {
+      aspect-ratio: 1; background: rgba(16, 39, 71, 0.55); border-radius: 3px;
+      font-size: 0.56rem; display: flex; align-items: center; justify-content: center;
+      color: rgba(158, 176, 204, 0.45); cursor: pointer; user-select: none;
+      transition: transform 0.12s ease;
+    }
+    .torus-cell:hover { transform: scale(1.28); z-index: 5; background: var(--gold-main); color: #050f1f; font-weight: 800; }
+    .torus-cell.cell-mine { background: var(--success); color: #050f1f; font-weight: 800; }
+    .torus-cell.cell-radar { background: var(--danger); color: #fff; font-weight: 800; }
+    .torus-cell.cell-target { background: var(--info); color: #050f1f; font-weight: 800; }
+    .torus-cell.cell-multi { box-shadow: inset 0 0 0 2px var(--gold-light); }
+    .torus-cell.cell-dim { opacity: 0.18; }
+
+    /* Timeline & Guide */
+    .timeline-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: var(--bg-card); border: 1px solid rgba(214, 170, 66, 0.22);
+      border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 9px;
+    }
+    .timeline-item.done { opacity: 0.55; text-decoration: line-through; }
+    .timeline-time { min-width: 60px; font-weight: 800; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .guide-card { background: var(--bg-card); border: var(--border-gold); border-radius: var(--radius-md); padding: 18px; }
+    .guide-card h3 { color: var(--gold-light); font-size: 1rem; margin-bottom: 10px; border-bottom: 1px solid rgba(214, 170, 66, 0.25); padding-bottom: 6px; }
+    .guide-card ul { padding-left: 18px; font-size: 0.85rem; color: var(--text-main); display: flex; flex-direction: column; gap: 7px; }
+    .guide-card li strong { color: var(--gold-light); }
+
+    /* Pills, Toasts & Modal */
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; background: var(--bg-card);
+      border: 1px solid rgba(214, 170, 66, 0.3); color: var(--text-muted);
+      font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--gold-main); color: #08162d; border-color: var(--gold-light); font-weight: 700; }
+
+    .toast-container { position: fixed; bottom: 18px; right: 18px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+    .toast { background: var(--bg-panel); border: 1px solid var(--gold-main); color: var(--text-main); padding: 11px 15px; border-radius: var(--radius-sm); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6); font-size: 0.84rem; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 15, 31, 0.8); backdrop-filter: blur(4px);
+      z-index: 1000; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--bg-panel); border: 2px solid var(--gold-main); border-radius: var(--radius-md); max-width: 440px; width: 100%; padding: 20px; }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       TOP COMMAND BAR
+       ======================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <div class="brand-row">
+          <span class="brand-title">✦ IMPERIUM [IMP] — Kokpit Dowódcy ✦</span>
+          <span class="fairplay-badge">🔒 100% lokalnie • Fair Play</span>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <div class="cet-clock" id="cetClock">--:--:-- CET</div>
+        <div class="account-status" id="accountStatus">Tryb Gościa — wgraj swój plik JSON</div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="btn btn-gold" for="jsonFileInput">📂 Wczytaj JSON z gry</label>
+        <input type="file" id="jsonFileInput" accept=".json" style="display:none;">
+        <button class="btn" onclick="loadDemoData()">🎮 Tryb Demo</button>
+        <button class="btn" id="btnToggleAlarms" onclick="toggleAlarms()">🔔 Alarmy: WYŁ</button>
+        <button class="btn btn-danger" onclick="openModal('resetModal')">🗑️ Reset danych</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       6 NAVIGATION TABS
+       ======================================================================== -->
+  <nav class="nav-bar">
+    <button class="nav-tab active" data-tab="tab-imperium" onclick="switchTab('tab-imperium')">🪐 Moje Imperium</button>
+    <button class="nav-tab" data-tab="tab-harmonogram" onclick="switchTab('tab-harmonogram')">📅 Auto-Harmonogram i FS</button>
+    <button class="nav-tab" data-tab="tab-loty" onclick="switchTab('tab-loty')">🚀 Kalkulator Lotów i Nocny FS</button>
+    <button class="nav-tab" data-tab="tab-ekspedycje" onclick="switchTab('tab-ekspedycje')">🧭 Kalkulator Ekspedycji</button>
+    <button class="nav-tab" data-tab="tab-mapa" onclick="switchTab('tab-mapa')">🌌 Mapa Galaktyki 20×20 i Radar [IMP]</button>
+    <button class="nav-tab" data-tab="tab-poradnik" onclick="switchTab('tab-poradnik')">📖 Poradnik [IMP] — 4 Złote Zasady</button>
+  </nav>
+
+  <!-- ========================================================================
+       MAIN CONTENT
+       ======================================================================== -->
+  <main class="main-container">
+
+    <!-- ======================================================================
+         TAB 1: MOJE IMPERIUM
+         ====================================================================== -->
+    <section id="tab-imperium" class="tab-content active">
+      <div class="dropzone" id="jsonDropzone">
+        <h2>🦅 Witaj w Kokpicie Dowódcy IMPERIUM [IMP]</h2>
+        <p>
+          Aby załadować swoje planety, badania, flotę i analizę wiadomości, pobierz w grze plik z:
+          <strong>Ustawienia → Twoje dane → Pobierz moje dane</strong> (<code>space-pioneers-dane-*.json</code>).
+          Plik <strong>nie zawiera hasła</strong> i jest przetwarzany wyłącznie lokalnie w Twojej przeglądarce — zero wysyłania na serwery zewnętrzne.
+        </p>
+        <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:10px;">
+          <label class="btn btn-gold" for="jsonFileInput">📂 Wybierz lub upuść plik JSON tutaj</label>
+          <button class="btn" onclick="loadDemoData()">🎮 Załaduj dane Demo (Dowódca Demo)</button>
+        </div>
+      </div>
+
+      <div id="empireContent" style="display:none;">
+        <div class="kpi-grid" id="empireKpis"></div>
+        <div class="planets-grid" id="planetsGrid"></div>
+
+        <div class="split-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🚀 Flota, Obrona i Statystyki z Wiadomości</div>
+            </div>
+            <div id="fleetDefSummary" style="font-size:0.84rem; line-height:1.6;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔬 Badania i Technologie Konta</div>
+            </div>
+            <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+              <table class="data-table" id="researchTable">
+                <thead><tr><th>Technologia</th><th>Poziom</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: AUTO-HARMONOGRAM I FS
+         ====================================================================== -->
+    <section id="tab-harmonogram" class="tab-content">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div class="card-title">⚙️ Uzupełnienie braków z JSON-a (3 rzeczy spoza pliku)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="playAlarmChime(true)">🔊 Testuj dźwięk</button>
+            <button class="btn btn-gold btn-sm" onclick="applyManualScheduleFields()">💾 Zastosuj do osi czasu</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Aktywne badanie w toku</label>
+            <input type="text" id="manResName" placeholder="np. Astrofizyka poz. 4">
+          </div>
+          <div class="form-group">
+            <label>Godzina końca badania</label>
+            <input type="time" id="manResTime" value="12:00">
+          </div>
+          <div class="form-group">
+            <label>Powrót ekspedycji / floty</label>
+            <input type="time" id="manFleetTime" value="14:00">
+          </div>
+          <div class="form-group">
+            <label>Planowana pobudka (Nocny FS)</label>
+            <input type="time" id="manWakeTime" value="06:00">
+          </div>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🤖 Silnik Auto-Audytu Planet</div>
+            <span class="badge badge-gold">Priorytety</span>
+          </div>
+          <div id="autoAuditBox" style="font-size:0.84rem;">
+            Wgraj swój plik JSON (lub uruchom Tryb Demo), aby uruchomić automatyczny audyt energii, magazynów, kolejek i nocnego FS.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📅 Oś Czasu 24h i Przypomnienia</div>
+          </div>
+          <div class="form-grid" style="grid-template-columns: 110px 1fr auto; align-items:end; margin-bottom:12px;">
+            <div class="form-group"><label>Godzina</label><input type="time" id="newRemTime" value="22:30"></div>
+            <div class="form-group"><label>Opis zadania</label><input type="text" id="newRemText" placeholder="np. Wyślij nocny FS ze wszystkich planet"></div>
+            <button class="btn btn-gold" onclick="addCustomReminder()">➕ Dodaj</button>
+          </div>
+          <div id="timelineBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: KALKULATOR LOTÓW I NOCNY FS
+         ====================================================================== -->
+    <section id="tab-loty" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🚀 Kalkulator Lotów (Torus 20×20) & 🌙 Asystent Nocnego FS</div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Start (z listy planet)</label>
+            <select id="flightStartSelect" onchange="syncFlightStart()">
+              <option value="custom">Wpisz ręcznie...</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Start (G:S:P)</label><input type="text" id="flightStart" value="1:120:6" oninput="calcFlight()"></div>
+          <div class="form-group"><label>Cel (G:S:P)</label><input type="text" id="flightTarget" value="1:120:16" oninput="calcFlight()"></div>
+          <div class="form-group"><label>Napęd spalinowy (+10%)</label><input type="number" id="drvComb" value="5" min="0" oninput="calcFlight()"></div>
+          <div class="form-group"><label>Napęd impulsowy (+20%)</label><input type="number" id="drvImp" value="4" min="0" oninput="calcFlight()"></div>
+          <div class="form-group"><label>Napęd nadprzestrz. (+30%)</label><input type="number" id="drvHyp" value="2" min="0" oninput="calcFlight()"></div>
+        </div>
+
+        <div class="check-row">
+          <label><input type="checkbox" id="chkWarrior" onchange="calcFlight()"> ⚔️ Klasa Wojownik (+10% prędkości)</label>
+          <label><input type="checkbox" id="chkTrader" onchange="calcFlight(); calcExpedition();"> 📦 Klasa Handlarz (+20% ładowności)</label>
+        </div>
+
+        <div style="font-size:0.78rem; font-weight:700; color:var(--gold-light); margin-bottom:6px;">Skład floty (wpisz ilości statków):</div>
+        <div class="form-grid" id="flightShipsGrid" style="grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));"></div>
+
+        <div style="background:var(--info-bg); border:1px solid rgba(56,189,248,0.35); border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:12px;">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--info); margin-bottom:6px;">🌙 Asystent Nocnego FS (lot tam i z powrotem na pustą pozycję — podświetla optymalny %)</div>
+          <div class="form-grid" style="margin-bottom:0; max-width:440px;">
+            <div class="form-group"><label>Godzina wysłania FS</label><input type="time" id="fsStartTime" oninput="calcFlight()"></div>
+            <div class="form-group"><label>Planowana pobudka</label><input type="time" id="fsWakeTime" value="06:00" oninput="calcFlight()"></div>
+          </div>
+        </div>
+
+        <div id="flightSummary" style="font-size:0.84rem; color:var(--gold-light); margin-bottom:10px;"></div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="flightTable">
+            <thead>
+              <tr><th>Prędkość</th><th>Lot w 1 stronę</th><th>Tam i z powrotem</th><th>Godzina powrotu</th><th>Tryt (1 str.)</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 4: KALKULATOR EKSPEDYCJI
+         ====================================================================== -->
+    <section id="tab-ekspedycje" class="tab-content">
+      <div class="split-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🧭 Parametry Serwera i Konfigurator Floty</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="presetExpedition(2)">⚡ Dobierz pod 2×L (surowce)</button>
+              <button class="btn btn-gold btn-sm" onclick="presetExpedition(4)">🚀 Dobierz pod 4×L (statki)</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group"><label>Punkty Lidera #1 (06.12: Barstuk)</label><input type="number" id="expLeaderPts" value="21589" min="0" oninput="calcExpedition()"></div>
+            <div class="form-group"><label>Ekologia (0–10)</label><input type="number" id="expEco" value="5" min="0" max="10" oninput="calcExpedition()"></div>
+            <div class="form-group"><label>Astrofizyka (sloty eksp.)</label><input type="number" id="expAstro" value="4" min="0" oninput="calcExpedition()"></div>
+          </div>
+
+          <div style="font-size:0.78rem; font-weight:700; color:var(--gold-light); margin-bottom:6px;">Skład 1 slotu ekspedycji:</div>
+          <div class="form-grid" id="expShipsGrid" style="grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📊 Progi Kosmopedii i Analiza Ryzyka</div>
+          </div>
+          <div id="expResultsBox" style="font-size:0.85rem;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 5: MAPA GALAKTYKI 20×20 I RADAR [IMP]
+         ====================================================================== -->
+    <section id="tab-mapa" class="tab-content">
+      <div class="pills" id="mapFilterPills">
+        <button class="pill active" onclick="setMapFilter('all', this)">🌌 Wszystkie warstwy</button>
+        <button class="pill" onclick="setMapFilter('mine', this)">🟢 Moje Planety</button>
+        <button class="pill" onclick="setMapFilter('radar', this)">🔴 Radar Zagrożeń [IMP] (17)</button>
+        <button class="pill" onclick="setMapFilter('target', this)">🔵 Moje Cele / Skany</button>
+      </div>
+
+      <div class="galaxy-layout" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🗺️ Torus Galaktyki 20×20 (Układy 1–400)</div>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Kliknij układ po szczegóły</span>
+          </div>
+          <div class="torus-grid" id="torusGrid"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:10px; font-size:0.75rem; color:var(--text-muted);">
+            <span>🟢 Moje planety</span>
+            <span>🔴 Publiczny Radar [IMP]</span>
+            <span>🔵 Moje cele/skany</span>
+            <span>🟨 Wiele obiektów</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔎 Szczegóły Układu & Własne Zakładki</div>
+          </div>
+          <div id="systemDetailBox" style="background:var(--bg-navy); border:1px solid rgba(214,170,66,0.25); border-radius:var(--radius-sm); padding:12px; margin-bottom:14px; font-size:0.84rem;">
+            Kliknij dowolny układ na mapie po lewej, aby sprawdzić obiekty, odległość w parsekach od Twojej planety i policzyć lot.
+          </div>
+
+          <div style="border-top:1px solid rgba(214,170,66,0.2); padding-top:12px;">
+            <div style="font-size:0.84rem; font-weight:700; color:var(--gold-light); margin-bottom:8px;">➕ Dodaj własną zakładkę (zapis lokalny)</div>
+            <div class="form-grid">
+              <div class="form-group"><label>Nazwa / Nick</label><input type="text" id="bmName" placeholder="np. Farma lub Cel"></div>
+              <div class="form-group"><label>Koordynaty (G:S:P)</label><input type="text" id="bmCoords" placeholder="1:150:8"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>Notatka</label>
+              <input type="text" id="bmNote" placeholder="np. Czysta farma / surowce">
+            </div>
+            <button class="btn btn-gold btn-sm" onclick="addBookmark()">➕ Zapisz zakładkę</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🛡️ Publiczny Radar Zagrożeń [IMP] (44 skuteczne ataki — stan 06.12.2026)</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="radarTable">
+            <thead><tr><th>Gracz</th><th>Sojusz</th><th>Pozycja</th><th>Skuteczne ataki</th><th>Akcja</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 6: PORADNIK [IMP] — 4 ZŁOTE ZASADY
+         ====================================================================== -->
+    <section id="tab-poradnik" class="tab-content">
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. 🌙 Nocny Fleet Save & Chowanie Surowców</h3>
+          <ul>
+            <li><strong>Zawsze wysyłaj flotę i surowce na noc:</strong> najlepszy FS to lot na pustą pozycję w układzie lub misja <em>Stacjonowanie</em> między własnymi koloniami.</li>
+            <li><strong>Oszczędzaj tryt:</strong> lot na <strong>50% prędkości</strong> zużywa tylko ~56% paliwa względem 100%, a wydłuża czas lotu pod godzinę pobudki. Skorzystaj z zakładki <em>Kalkulator Lotów</em>.</li>
+            <li><strong>5-slotowa kolejka budowy:</strong> nadmiar surowców przed snem lub atakiem możesz wrzucić w kolejkę budowy — po anulowaniu odzyskujesz <strong>100% surowców</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="guide-card">
+          <h3>2. 🛡️ Obrona Anty-Farmowa (Bez Bunkrów!)</h3>
+          <ul>
+            <li><strong>Gatlingi i Lasery zamiast działek plot.:</strong> Niszczyciel ma <strong>Szybkie Działo 10×</strong> przeciwko działkom przeciwlotniczym — duże ilości plot. giną błyskawicznie.</li>
+            <li><strong>30% trwale zniszczonej obrony = PZ:</strong> w Space Pioneers Remaster 70% obrony się odbudowuje, ale 30% zamienia się w Pole Zniszczeń. Duże bunkry przyciągają łowców flot po darmowe PZ!</li>
+            <li><strong>Zasada:</strong> buduj tylko lekką tarczę na 6–8h wydobycia, a większe surowce wywoź transportowcami.</li>
+          </ul>
+        </div>
+
+        <div class="guide-card">
+          <h3>3. 🧭 Ekspedycje — Maksymalny Zysk</h3>
+          <ul>
+            <li><strong>Zawsze 1h postoju:</strong> dłuższy czas postoju na pozycji 16 nie zwiększa łupu, a jedynie wydłuża blokadę slotu.</li>
+            <li><strong>Pilnuj progów 2×L i 4×L:</strong> wylicza je zakładka <em>Kalkulator Ekspedycji</em> pod punkty lidera serwera. Wysyłanie floty ponad 4×L zwiększa tylko stratę w razie Czarnej Dziury (1%).</li>
+            <li><strong>Zawsze z eskortą bojową:</strong> same transportowce giną na piratach (15–40% wartości Twojej floty).</li>
+          </ul>
+        </div>
+
+        <div class="guide-card">
+          <h3>4. 🤝 Handel, Szpiegostwo i Aplikacja (PWA)</h3>
+          <ul>
+            <li><strong>Tablica ofert [IMP]:</strong> wymieniaj surowce wewnątrz sojuszu bez prowizji po uczciwym kursie <strong>3:2:1</strong> (Metal : Kryształ : Tryt).</li>
+            <li><strong>Progi Technologii Szpiegowskiej:</strong> siła skanu <strong>2</strong> = flota, <strong>3</strong> = obrona, <strong>5</strong> = budynki, <strong>7</strong> = badania.</li>
+            <li><strong>Aplikacja na telefon (PWA):</strong> Android (Chrome → 3 kropki → <em>Zainstaluj aplikację</em>), iPhone (Safari → <em>Udostępnij</em> → <em>Do ekranu początkowego</em>).</li>
+            <li><strong>Twój plik JSON:</strong> pobierzesz go w grze w <em>Ustawienia → Twoje dane → Pobierz moje dane</em> (bez hasła).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <div class="card-title">🗑️ Wyczyść lokalne dane</div>
+        <button class="btn btn-sm" onclick="closeModal('resetModal')">✖</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px;">
+        Czy chcesz usunąć wgrane dane konta, własne zakładki i przypomnienia z pamięci przeglądarki i wrócić do czystego Trybu Gościa?
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeModal('resetModal')">Anuluj</button>
+        <button class="btn btn-danger" onclick="confirmReset()">Tak, wyczyść</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC (100% LOCAL VANILLA JS)
+       ======================================================================== -->
+  <script>
+    const STORAGE_KEY = 'imp_alliance_cockpit_v1';
+
+    // Public [IMP] Threat Radar (44 effective attacks, 06.12.2026)
+    const PUBLIC_RADAR = [
+      { name: 'woocash', ally: '[COBRAEG]', pos: '1:355:7', count: 6 },
+      { name: 'CroMsky', ally: '[FF]', pos: '1:358:12', count: 5 },
+      { name: 'seatcordobawrc', ally: '[1910]', pos: '1:289:11', count: 5 },
+      { name: 'turbadrum', ally: '[COBRAEG]', pos: '1:43:9', count: 4 },
+      { name: 'Alonez', ally: '[COBRAEG]', pos: '1:146:10', count: 3 },
+      { name: 'Dzondra_Volta', ally: '[XX]', pos: '1:214:10', count: 3 },
+      { name: 'Samer607', ally: '[1910]', pos: '1:75:8', count: 3 },
+      { name: 'Valtaurs', ally: '[PSYCH]', pos: '1:69:5', count: 3 },
+      { name: 'ElWito', ally: '[COBRAEG]', pos: '1:235:5', count: 2 },
+      { name: 'Rhnipfit', ally: '[COBRAEG]', pos: '1:341:8', count: 2 },
+      { name: 'Wydmikufel', ally: '[1910]', pos: '1:76:11', count: 2 },
+      { name: 'fybu92', ally: '-', pos: '1:8:8', count: 1 },
+      { name: 'Guteczeq', ally: '[COBRAEG]', pos: '1:235:10', count: 1 },
+      { name: 'Lucky_Ninja', ally: '-', pos: '1:386:9', count: 1 },
+      { name: 'Rosa', ally: '[COBRAEG]', pos: '1:247:5', count: 1 },
+      { name: 'twisty', ally: '[XX]', pos: '1:96:8', count: 1 },
+      { name: 'yaba', ally: '[SPZ]', pos: '1:35:11', count: 1 }
+    ];
+
+    // Kosmopedia Ship Table (13 ships)
+    const SHIPS = [
+      { id: 'sl5', name: 'SL-5', spd: 5000, drive: 'comb', fuel: 10, cargo: 5000, cost: 4000, exp: true },
+      { id: 'sl25', name: 'SL-25', spd: 7500, drive: 'comb', fuel: 50, cargo: 25000, cost: 12000, exp: true },
+      { id: 'sl250', name: 'SL-250', spd: 6000, drive: 'comb', fuel: 150, cargo: 100000, cost: 27000, exp: true },
+      { id: 'x320', name: 'X320', spd: 12500, drive: 'comb', fuel: 20, cargo: 50, cost: 4000, exp: true, combat: true },
+      { id: 'x832', name: 'X832', spd: 10000, drive: 'imp', fuel: 75, cargo: 100, cost: 10000, exp: true, combat: true },
+      { id: 'niszcz', name: 'Niszczyciel', spd: 15000, drive: 'imp', fuel: 150, cargo: 800, cost: 29000, exp: true, combat: true },
+      { id: 'panc', name: 'Pancernik', spd: 2500, drive: 'hyp', fuel: 500, cargo: 1500, cost: 60000, exp: true, combat: true },
+      { id: 'kraz', name: 'Krążownik Imp.', spd: 1400, drive: 'hyp', fuel: 1000, cargo: 2000, cost: 125000, exp: true, combat: true },
+      { id: 'kolon', name: 'Kolonizator', spd: 2500, drive: 'imp', fuel: 1000, cargo: 7500, cost: 40000, exp: false },
+      { id: 'rec', name: 'Recykler', spd: 2000, drive: 'comb', fuel: 300, cargo: 20000, cost: 18000, exp: false },
+      { id: 'sonda', name: 'Sonda szpieg.', spd: 100000000, drive: 'comb', fuel: 1, cargo: 5, cost: 1000, exp: false },
+      { id: 'terror', name: 'Terror Drone', spd: 25000, drive: 'imp', fuel: 210, cargo: 100, cost: 15000, exp: false },
+      { id: 'voyager', name: 'Voyager', spd: 4200, drive: 'imp', fuel: 1500, cargo: 35000, cost: 90000, exp: false }
+    ];
+
+    function getEmptyState() {
+      return {
+        mode: 'guest',
+        snapshotTs: Date.now(),
+        account: null,
+        planets: [],
+        research: {},
+        msgStats: { expCount: 0, spyCount: 0 },
+        bookmarks: [],
+        reminders: [
+          { id: 1, time: '22:30', text: 'Przygotuj nocny Fleet Save (wywieź flotę i nadmiar surowców)', done: false, alarm: true }
+        ],
+        alarmsEnabled: false
+      };
+    }
+
+    let state = loadState();
+    let mapFilter = 'all';
+    let firedAlarms = new Set();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) { console.error(e); }
+      return getEmptyState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
+    }
+
+    // ========================================================================
+    // HELPERS & UI CONTROLS
+    // ========================================================================
+    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('pl-PL');
+    const storageCap = (lv) => Math.floor(10000 * Math.pow(1.8, lv || 0));
+
+    function showToast(html) {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = html;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3600);
+    }
+
+    function switchTab(id) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelector(`.nav-tab[data-tab="${id}"]`).classList.add('active');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function playAlarmChime(force = false) {
+      if (!state.alarmsEnabled && !force) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.35);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.11);
+          osc.stop(ctx.currentTime + i * 0.11 + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    function toggleAlarms() {
+      state.alarmsEnabled = !state.alarmsEnabled;
+      saveState();
+      updateAlarmBtn();
+      if (state.alarmsEnabled) {
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+        playAlarmChime(true);
+        showToast('🔔 Alarmy dźwiękowe i powiadomienia <strong>WŁĄCZONE</strong>.');
+      } else {
+        showToast('🔕 Alarmy wyłączone.');
+      }
+    }
+
+    function updateAlarmBtn() {
+      const btn = document.getElementById('btnToggleAlarms');
+      btn.textContent = state.alarmsEnabled ? '🔔 Alarmy: WŁ' : '🔔 Alarmy: WYŁ';
+      btn.className = state.alarmsEnabled ? 'btn btn-success' : 'btn';
+    }
+
+    function confirmReset() {
+      state = getEmptyState();
+      saveState();
+      renderAll();
+      closeModal('resetModal');
+      showToast('🗑️ Wyczyszczono dane lokalne. Wrócono do Trybu Gościa.');
+    }
+
+    // ========================================================================
+    // KOSMOPEDIA PRODUCTION & ENERGY FORMULAS
+    // ========================================================================
+    function calcPlanetProduction(p) {
+      const geo = Number(state.research.geology || state.research.Geologia || 0);
+      const eco = Number(state.research.ecology || state.research.Ekologia || 0);
+      const enTech = Number(state.research.energy || state.research.Energetyczna || 0);
+      const tmax = Number(p.tmax ?? 40);
+
+      const mLv = p.buildings.metalMine || 0;
+      const kLv = p.buildings.crystalMine || 0;
+      const tLv = p.buildings.tritiumSynth || 0;
+      const solLv = p.buildings.solarPlant || 0;
+      const fusLv = p.buildings.fusionPlant || 0;
+
+      const prodM = Math.round(30 * mLv * Math.pow(1.1, mLv) * (1 + 0.025 * geo) + 30);
+      const prodK = Math.round(20 * kLv * Math.pow(1.1, kLv) * (1 + 0.025 * geo) + 15);
+      const prodT = Math.round(10 * tLv * Math.pow(1.1, tLv) * Math.max(0.1, 1.44 - 0.004 * tmax) * (1 + 0.025 * geo));
+
+      const eSolar = 20 * solLv * Math.pow(1.1, solLv);
+      const eFusion = 30 * fusLv * Math.pow(1.05 + 0.01 * enTech, fusLv);
+      const eTotal = Math.round((eSolar + eFusion) * (1 + 0.02 * eco));
+      const eUsed = Math.round(
+        10 * mLv * Math.pow(1.1, mLv) +
+        10 * kLv * Math.pow(1.1, kLv) +
+        20 * tLv * Math.pow(1.1, tLv)
+      );
+
+      return { m: prodM, k: prodK, t: prodT, eBal: eTotal - eUsed };
+    }
+
+    function getLiveRes(p) {
+      const prod = calcPlanetProduction(p);
+      const hrs = Math.max(0, (Date.now() - state.snapshotTs) / 3600000);
+      const capM = storageCap(p.buildings.metalStorage);
+      const capK = storageCap(p.buildings.crystalStorage);
+      const capT = storageCap(p.buildings.tritiumStorage);
+      return {
+        m: Math.min(capM, (p.res.m || 0) + prod.m * hrs),
+        k: Math.min(capK, (p.res.k || 0) + prod.k * hrs),
+        t: Math.min(capT, (p.res.t || 0) + prod.t * hrs),
+        capM, capK, capT, prod
+      };
+    }
+
+    // ========================================================================
+    // DEMO DATA & RESILIENT JSON PARSER
+    // ========================================================================
+    function loadDemoData() {
+      state.mode = 'demo';
+      state.snapshotTs = Date.now();
+      state.account = { name: 'Dowódca Demo', points: 4820, alliance: '[IMP]', cls: 'Handlarz' };
+      state.research = {
+        Geologia: 5, Ekologia: 3, Energetyczna: 4,
+        'Napęd spalinowy': 6, 'Napęd impulsowy': 4, 'Napęd nadprzestrzenny': 2,
+        Astrofizyka: 4, Komputerowa: 6, Szpiegowska: 4, Uzbrojenie: 5, Osłony: 4, Pancerz: 5
+      };
+      state.planets = [
+        {
+          name: 'Nowa Ziemia', coords: '1:120:6', fieldsUsed: 86, fieldsMax: 163, tmax: 45,
+          res: { m: 42500, k: 18400, t: 7200 },
+          buildings: { metalMine: 16, crystalMine: 14, tritiumSynth: 11, solarPlant: 16, fusionPlant: 1, metalStorage: 5, crystalStorage: 4, tritiumStorage: 3, lab: 6, shipyard: 6 },
+          ships: { sl5: 8, sl25: 6, x320: 15, x832: 8, niszcz: 3, sonda: 10 },
+          defense: { gatling: 35, laser: 15 },
+          queue: ['Kopalnia kryształu poz. 15']
+        },
+        {
+          name: 'Kolonia Alfa', coords: '1:205:12', fieldsUsed: 64, fieldsMax: 248, tmax: -15,
+          res: { m: 19200, k: 9100, t: 5400 },
+          buildings: { metalMine: 14, crystalMine: 12, tritiumSynth: 10, solarPlant: 13, fusionPlant: 0, metalStorage: 4, crystalStorage: 3, tritiumStorage: 3, lab: 4, shipyard: 4 },
+          ships: { sl5: 4 },
+          defense: { gatling: 20 },
+          queue: []
+        }
+      ];
+      state.msgStats = { expCount: 14, spyCount: 6 };
+      saveState();
+      syncDrivesFromResearch();
+      renderAll();
+      showToast('🎮 Załadowano neutralne <strong>dane Demo</strong> (Dowódca Demo).');
+    }
+
+    function parseGameJson(raw) {
+      const acc = raw.account || raw.player || raw.user || {};
+      const name = acc.username || acc.name || acc.nick || 'Dowódca [IMP]';
+      const points = Number(acc.points || acc.totalPoints || 0);
+      const cls = acc.specialization || acc.class || '';
+
+      // Research
+      const resObj = {};
+      const rawRes = raw.research || raw.technologies || acc.research || {};
+      if (Array.isArray(rawRes)) {
+        rawRes.forEach(r => { if (r.name) resObj[r.name] = Number(r.level || 0); });
+      } else if (typeof rawRes === 'object') {
+        Object.entries(rawRes).forEach(([k, v]) => {
+          resObj[k] = typeof v === 'object' ? Number(v.level || 0) : Number(v || 0);
+        });
+      }
+
+      // Planets
+      const rawPlanets = raw.planets || raw.colonies || [];
+      const planets = (Array.isArray(rawPlanets) ? rawPlanets : []).map((gp, idx) => {
+        const b = gp.buildings || {};
+        const r = gp.resources || {};
+        const coords = gp.coordinates || gp.coords || (gp.galaxy ? `${gp.galaxy}:${gp.system}:${gp.position}` : `1:${100 + idx}:6`);
+        return {
+          name: gp.name || `Planeta ${idx + 1}`,
+          coords,
+          fieldsUsed: Number(gp.fieldsUsed || gp.usedFields || 0),
+          fieldsMax: Number(gp.fieldsMax || gp.maxFields || 163),
+          tmax: Number(gp.maxTemp ?? gp.temperature ?? 35),
+          res: {
+            m: Number(r.metal || 0),
+            k: Number(r.crystal || 0),
+            t: Number(r.tritium ?? r.deuterium ?? 0)
+          },
+          buildings: {
+            metalMine: Number(b.metalMine ?? b.metal_mine ?? b['Kopalnia metalu'] ?? 0),
+            crystalMine: Number(b.crystalMine ?? b.crystal_mine ?? b['Kopalnia kryształu'] ?? 0),
+            tritiumSynth: Number(b.tritiumSynth ?? b.deuteriumSynthesizer ?? b['Syntezator trytu'] ?? 0),
+            solarPlant: Number(b.solarPlant ?? b.solar_plant ?? b['Elektrownia słoneczna'] ?? 0),
+            fusionPlant: Number(b.fusionPlant ?? b.fusion_plant ?? b['Elektrownia fuzyjna'] ?? 0),
+            metalStorage: Number(b.metalStorage ?? b.metal_storage ?? b['Magazyn metalu'] ?? 0),
+            crystalStorage: Number(b.crystalStorage ?? b.crystal_storage ?? b['Magazyn kryształu'] ?? 0),
+            tritiumStorage: Number(b.tritiumStorage ?? b.tritium_storage ?? b['Magazyn trytu'] ?? 0),
+            lab: Number(b.researchLab ?? b.lab ?? b['Laboratorium badawcze'] ?? 0),
+            shipyard: Number(b.shipyard ?? b['Stocznia'] ?? 0)
+          },
+          ships: gp.ships || gp.fleet || {},
+          defense: gp.defense || {},
+          queue: Array.isArray(gp.queue) ? gp.queue : (Array.isArray(gp.buildingQueue) ? gp.buildingQueue : [])
+        };
+      });
+
+      // Messages (expeditions & spy reports)
+      const msgs = raw.messages || [];
+      let expCount = 0, spyCount = 0;
+      if (Array.isArray(msgs)) {
+        msgs.forEach(m => {
+          const txt = JSON.stringify(m).toLowerCase();
+          if (txt.includes('ekspedycj')) expCount++;
+          if (txt.includes('szpieg') || txt.includes('skan')) spyCount++;
+        });
+      }
+
+      state.mode = 'json';
+      state.snapshotTs = Date.now();
+      state.account = { name, points, alliance: '[IMP]', cls };
+      state.research = resObj;
+      state.planets = planets;
+      state.msgStats = { expCount, spyCount };
+      saveState();
+      syncDrivesFromResearch();
+      renderAll();
+      showToast(`✅ Wczytano plik JSON konta <strong>${name}</strong> (${planets.length} planet).`);
+    }
+
+    function syncDrivesFromResearch() {
+      const r = state.research;
+      const getLv = (keys) => {
+        for (const k of keys) {
+          const found = Object.keys(r).find(rk => rk.toLowerCase().includes(k));
+          if (found) return Number(r[found]) || 0;
+        }
+        return null;
+      };
+      const c = getLv(['spalin', 'combustion']);
+      const i = getLv(['impuls', 'impulse']);
+      const h = getLv(['nadprzestrzenny', 'hyperspace_drive']);
+      const eco = getLv(['ekolog', 'ecology']);
+      const ast = getLv(['astro', 'astrophysics']);
+      if (c !== null) document.getElementById('drvComb').value = c;
+      if (i !== null) document.getElementById('drvImp').value = i;
+      if (h !== null) document.getElementById('drvHyp').value = h;
+      if (eco !== null) document.getElementById('expEco').value = eco;
+      if (ast !== null) document.getElementById('expAstro').value = ast;
+      if (state.account?.cls?.toLowerCase().includes('handlarz')) document.getElementById('chkTrader').checked = true;
+      if (state.account?.cls?.toLowerCase().includes('wojownik')) document.getElementById('chkWarrior').checked = true;
+    }
+
+    // File input & Drag-and-drop
+    function handleFileUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try { parseGameJson(JSON.parse(ev.target.result)); }
+        catch (err) { showToast('❌ Błąd odczytu pliku JSON: ' + err.message); }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+      handleFileUpload(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    const dz = document.getElementById('jsonDropzone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault(); dz.classList.remove('dragover');
+      handleFileUpload(e.dataTransfer.files[0]);
+    });
+
+    // ========================================================================
+    // RENDER TAB 1: MOJE IMPERIUM
+    // ========================================================================
+    function renderEmpire() {
+      const statusEl = document.getElementById('accountStatus');
+      const contentEl = document.getElementById('empireContent');
+
+      if (!state.account || state.planets.length === 0) {
+        statusEl.innerHTML = 'Tryb Gościa — wgraj swój plik JSON';
+        contentEl.style.display = 'none';
+        return;
+      }
+
+      contentEl.style.display = 'block';
+      statusEl.innerHTML = `<strong>${state.account.name}</strong> • ${fmt(state.account.points)} pkt (${state.planets.length} planet)${state.mode === 'demo' ? ' <span class="badge badge-warn">DEMO</span>' : ''}`;
+
+      let sumM = 0, sumK = 0, sumT = 0, totalShips = 0, totalDef = 0;
+      state.planets.forEach(p => {
+        const pr = calcPlanetProduction(p);
+        sumM += pr.m; sumK += pr.k; sumT += pr.t;
+        Object.values(p.ships || {}).forEach(v => totalShips += Number(v) || 0);
+        Object.values(p.defense || {}).forEach(v => totalDef += Number(v) || 0);
+      });
+
+      document.getElementById('empireKpis').innerHTML = `
+        <div class="card"><div class="kpi-label">🏆 Punkty Konta</div><div class="kpi-value">${fmt(state.account.points)} pkt</div><div class="kpi-sub">${state.account.name} ${state.account.cls ? '• ' + state.account.cls : ''}</div></div>
+        <div class="card"><div class="kpi-label">🪐 Liczba Planet</div><div class="kpi-value">${state.planets.length}</div><div class="kpi-sub">Zasoby tykają na żywo (wzory Kosmopedii)</div></div>
+        <div class="card"><div class="kpi-label">⛏️ Łączne Wydobycie / h</div><div class="kpi-value" style="font-size:1.05rem;">+${fmt(sumM)} M · +${fmt(sumK)} K · +${fmt(sumT)} T</div><div class="kpi-sub">Dobowo: ${fmt(sumM * 24)} M / ${fmt(sumK * 24)} K / ${fmt(sumT * 24)} T</div></div>
+        <div class="card"><div class="kpi-label">🚀 Łączna Flota i Obrona</div><div class="kpi-value">${fmt(totalShips)} statków</div><div class="kpi-sub">Jednostki obrony: ${fmt(totalDef)}</div></div>
+      `;
+
+      // Planets grid
+      const grid = document.getElementById('planetsGrid');
+      grid.innerHTML = state.planets.map((p, i) => {
+        const live = getLiveRes(p);
+        const pctM = Math.min(100, (live.m / live.capM) * 100);
+        const pctK = Math.min(100, (live.k / live.capK) * 100);
+        const pctT = Math.min(100, (live.t / live.capT) * 100);
+        const eBadge = live.prod.eBal < 0
+          ? `<span class="badge badge-danger">⚡ ${live.prod.eBal} E</span>`
+          : `<span class="badge badge-ok">⚡ +${live.prod.eBal} E</span>`;
+        const eta = (rem, rate) => rem <= 0 ? 'PEŁNY!' : rate <= 0 ? '∞' : `${Math.floor(rem / rate)}h ${Math.floor(((rem / rate) % 1) * 60)}m`;
+
+        return `
+          <div class="planet-card">
+            <div class="planet-top">
+              <div>
+                <div class="planet-name">${p.name}</div>
+                <div style="display:flex; gap:6px; align-items:center; margin-top:3px;">
+                  <span class="coords-pill">${p.coords}</span>
+                  <span style="font-size:0.75rem; color:var(--text-muted);">Pola: ${p.fieldsUsed}/${p.fieldsMax}</span>
+                </div>
+              </div>
+              ${eBadge}
+            </div>
+            <div>
+              <div class="res-row">
+                <div class="res-row-head"><span>⚙️ Metal: <strong id="pl-${i}-m">${fmt(live.m)}</strong> / ${fmt(live.capM)}</span><span style="color:var(--text-muted);">+${fmt(live.prod.m)}/h · ${eta(live.capM - live.m, live.prod.m)}</span></div>
+                <div class="progress-track"><div class="progress-fill fill-m ${pctM > 85 ? 'fill-danger' : ''}" style="width:${pctM}%"></div></div>
+              </div>
+              <div class="res-row">
+                <div class="res-row-head"><span>💎 Kryształ: <strong id="pl-${i}-k">${fmt(live.k)}</strong> / ${fmt(live.capK)}</span><span style="color:var(--text-muted);">+${fmt(live.prod.k)}/h · ${eta(live.capK - live.k, live.prod.k)}</span></div>
+                <div class="progress-track"><div class="progress-fill fill-k ${pctK > 85 ? 'fill-danger' : ''}" style="width:${pctK}%"></div></div>
+              </div>
+              <div class="res-row">
+                <div class="res-row-head"><span>🧪 Tryt: <strong id="pl-${i}-t">${fmt(live.t)}</strong> / ${fmt(live.capT)}</span><span style="color:var(--text-muted);">+${fmt(live.prod.t)}/h · ${eta(live.capT - live.t, live.prod.t)}</span></div>
+                <div class="progress-track"><div class="progress-fill fill-t ${pctT > 85 ? 'fill-danger' : ''}" style="width:${pctT}%"></div></div>
+              </div>
+            </div>
+            <div class="planet-meta">
+              <div><strong>Kopalnie:</strong> M${p.buildings.metalMine} / K${p.buildings.crystalMine} / T${p.buildings.tritiumSynth} &nbsp;|&nbsp; <strong>Mag:</strong> ${p.buildings.metalStorage}/${p.buildings.crystalStorage}/${p.buildings.tritiumStorage}</div>
+              <div><strong>Infra:</strong> Sł${p.buildings.solarPlant} / Fuz${p.buildings.fusionPlant} / Lab${p.buildings.lab} / Stocz${p.buildings.shipyard}</div>
+              <div style="margin-top:3px; color:var(--gold-light);"><strong>Kolejka:</strong> ${p.queue.length ? p.queue.join(', ') : 'Pusta (wolny slot!)'}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Fleet / Messages summary
+      document.getElementById('fleetDefSummary').innerHTML = `
+        <div>📦 Łącznie statków na planetach: <strong>${fmt(totalShips)}</strong></div>
+        <div>🛡️ Łącznie jednostek obrony: <strong>${fmt(totalDef)}</strong></div>
+        <div>🧭 Raporty ekspedycji w JSON: <strong>${state.msgStats.expCount}</strong></div>
+        <div>🕵️ Raporty szpiegowskie w JSON: <strong>${state.msgStats.spyCount}</strong></div>
+      `;
+
+      // Research table
+      const rEntries = Object.entries(state.research);
+      document.querySelector('#researchTable tbody').innerHTML = rEntries.length
+        ? rEntries.map(([k, v]) => `<tr><td><strong>${k}</strong></td><td>${v}</td></tr>`).join('')
+        : '<tr><td colspan="2" style="color:var(--text-muted);">Brak danych o badaniach w pliku.</td></tr>';
+
+      // Populate Flight Start dropdown
+      const sel = document.getElementById('flightStartSelect');
+      sel.innerHTML = state.planets.map(p => `<option value="${p.coords}">${p.name} [${p.coords}]</option>`).join('') + '<option value="custom">Wpisz ręcznie...</option>';
+      if (state.planets[0]) {
+        document.getElementById('flightStart').value = state.planets[0].coords;
+      }
+    }
+
+    // ========================================================================
+    // TAB 2: AUTO-HARMONOGRAM & AUDIT ENGINE
+    // ========================================================================
+    function renderAutoAudit() {
+      const box = document.getElementById('autoAuditBox');
+      if (!state.planets.length) {
+        box.innerHTML = 'Wgraj swój plik JSON (lub uruchom Tryb Demo), aby uruchomić automatyczny audyt planet.';
+        return;
+      }
+
+      box.innerHTML = state.planets.map(p => {
+        const live = getLiveRes(p);
+        const alerts = [];
+        if (live.prod.eBal < 0) alerts.push(`<span class="badge badge-danger">⚡ Deficyt energii (${live.prod.eBal} E)</span>`);
+        if (live.m / live.capM > 0.85 || live.k / live.capK > 0.85 || live.t / live.capT > 0.85) alerts.push('<span class="badge badge-danger">📦 Magazyn >85%!</span>');
+        if (!p.queue.length) alerts.push('<span class="badge badge-warn">🏗️ Pusta kolejka budowy</span>');
+        const shipCnt = Object.values(p.ships || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+        if (shipCnt > 0 || (live.m + live.k + live.t) > 40000) alerts.push(`<span class="badge badge-gold">🌙 Wymaga FS (${shipCnt} statków)</span>`);
+        if (!alerts.length) alerts.push('<span class="badge badge-ok">✅ Planeta w porządku</span>');
+
+        return `
+          <div style="background:var(--bg-card); border:1px solid rgba(214,170,66,0.22); border-radius:var(--radius-sm); padding:10px; margin-bottom:8px;">
+            <div style="font-weight:700; color:var(--gold-light); margin-bottom:5px;">${p.name} <span class="coords-pill">${p.coords}</span></div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">${alerts.join('')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderReminders() {
+      const box = document.getElementById('timelineBox');
+      state.reminders.sort((a, b) => a.time.localeCompare(b.time));
+      box.innerHTML = state.reminders.map(r => `
+        <div class="timeline-item ${r.done ? 'done' : ''}">
+          <input type="checkbox" ${r.done ? 'checked' : ''} onchange="toggleRemDone(${r.id})" style="width:17px; height:17px; margin-top:2px; cursor:pointer;">
+          <div class="timeline-time">${r.time}</div>
+          <div style="flex:1; font-size:0.84rem;">${r.text}</div>
+          <button class="btn btn-sm ${r.alarm ? 'btn-success' : ''}" onclick="toggleRemAlarm(${r.id})">${r.alarm ? '🔔' : '🔕'}</button>
+          <button class="btn btn-sm btn-danger" onclick="delRem(${r.id})">✖</button>
+        </div>
+      `).join('');
+    }
+
+    function applyManualScheduleFields() {
+      const rName = document.getElementById('manResName').value.trim();
+      const rTime = document.getElementById('manResTime').value;
+      const fTime = document.getElementById('manFleetTime').value;
+      const wTime = document.getElementById('manWakeTime').value;
+
+      if (rName && rTime) state.reminders.push({ id: Date.now() + 1, time: rTime, text: `🔬 Koniec badania: ${rName}`, done: false, alarm: true });
+      if (fTime) state.reminders.push({ id: Date.now() + 2, time: fTime, text: '🛸 Powrót floty / ekspedycji — odbierz i wyślij kolejną', done: false, alarm: true });
+      if (wTime) document.getElementById('fsWakeTime').value = wTime;
+      saveState();
+      renderReminders();
+      calcFlight();
+      showToast('📅 Zaktualizowano oś czasu i godzinę pobudki w Asystencie FS.');
+    }
+
+    function addCustomReminder() {
+      const t = document.getElementById('newRemTime').value;
+      const txt = document.getElementById('newRemText').value.trim();
+      if (!t || !txt) { showToast('⚠️ Podaj godzinę i treść przypomnienia.'); return; }
+      state.reminders.push({ id: Date.now(), time: t, text: txt, done: false, alarm: true });
+      document.getElementById('newRemText').value = '';
+      saveState();
+      renderReminders();
+    }
+
+    function toggleRemDone(id) { const r = state.reminders.find(x => x.id === id); if (r) { r.done = !r.done; saveState(); renderReminders(); } }
+    function toggleRemAlarm(id) { const r = state.reminders.find(x => x.id === id); if (r) { r.alarm = !r.alarm; saveState(); renderReminders(); } }
+    function delRem(id) { state.reminders = state.reminders.filter(x => x.id !== id); saveState(); renderReminders(); }
+
+    // ========================================================================
+    // TAB 3: FLIGHT & NIGHT FS CALCULATOR (TORUS 20x20)
+    // ========================================================================
+    function initFlightShips() {
+      document.getElementById('flightShipsGrid').innerHTML = SHIPS.map(s => `
+        <div class="form-group">
+          <label>${s.name}</label>
+          <input type="number" id="fs_${s.id}" value="${s.id === 'sl25' ? 5 : 0}" min="0" oninput="calcFlight()">
+        </div>
+      `).join('');
+      const now = new Date();
+      document.getElementById('fsStartTime').value = now.toTimeString().slice(0, 5);
+    }
+
+    function syncFlightStart() {
+      const v = document.getElementById('flightStartSelect').value;
+      if (v !== 'custom') { document.getElementById('flightStart').value = v; calcFlight(); }
+    }
+
+    function torusParsecs(s1, s2) {
+      const r1 = Math.floor((s1 - 1) / 20), c1 = (s1 - 1) % 20;
+      const r2 = Math.floor((s2 - 1) / 20), c2 = (s2 - 1) % 20;
+      const dx = Math.min(Math.abs(c1 - c2), 20 - Math.abs(c1 - c2));
+      const dy = Math.min(Math.abs(r1 - r2), 20 - Math.abs(r1 - r2));
+      return Math.hypot(dx, dy);
+    }
+
+    function calcDistance(c1, c2) {
+      const a = c1.split(':').map(Number);
+      const b = c2.split(':').map(Number);
+      const s1 = a[1] || 1, p1 = a[2] || 1;
+      const s2 = b[1] || 1, p2 = b[2] || 1;
+      if (s1 === s2) return { dist: 1000 + 5 * Math.abs(p1 - p2), parsecs: 0 };
+      const pc = torusParsecs(s1, s2);
+      return { dist: 2700 + 95 * (pc * 6), parsecs: pc };
+    }
+
+    function fmtDur(sec) {
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function calcFlight() {
+      const c1 = document.getElementById('flightStart').value.trim();
+      const c2 = document.getElementById('flightTarget').value.trim();
+      const dComb = Number(document.getElementById('drvComb').value) || 0;
+      const dImp = Number(document.getElementById('drvImp').value) || 0;
+      const dHyp = Number(document.getElementById('drvHyp').value) || 0;
+      const warrior = document.getElementById('chkWarrior').checked ? 1.1 : 1.0;
+      const trader = document.getElementById('chkTrader').checked ? 1.2 : 1.0;
+
+      const { dist, parsecs } = calcDistance(c1, c2);
+      let minSpeed = Infinity, cargo = 0;
+      const picked = [];
+
+      SHIPS.forEach(s => {
+        const cnt = Number(document.getElementById('fs_' + s.id)?.value) || 0;
+        if (cnt > 0) {
+          const drvMult = s.drive === 'comb' ? (1 + 0.1 * dComb) : s.drive === 'imp' ? (1 + 0.2 * dImp) : (1 + 0.3 * dHyp);
+          const effSpd = s.spd * drvMult * warrior;
+          if (effSpd < minSpeed) minSpeed = effSpd;
+          cargo += cnt * s.cargo * trader;
+          picked.push({ ...s, cnt });
+        }
+      });
+
+      if (minSpeed === Infinity) {
+        document.getElementById('flightSummary').textContent = 'Wpisz przynajmniej 1 statek, aby obliczyć lot.';
+        document.querySelector('#flightTable tbody').innerHTML = '';
+        return;
+      }
+
+      document.getElementById('flightSummary').innerHTML =
+        `📏 Dystans: <strong>${fmt(dist)}</strong> (${parsecs.toFixed(2)} pc) &nbsp;|&nbsp; 🐢 Min. prędkość: <strong>${fmt(minSpeed)}</strong> &nbsp;|&nbsp; 📦 Ładowność: <strong>${fmt(cargo)}</strong>`;
+
+      const [sH, sM] = (document.getElementById('fsStartTime').value || '22:30').split(':').map(Number);
+      const [wH, wM] = (document.getElementById('fsWakeTime').value || '06:00').split(':').map(Number);
+      let targetSec = ((wH * 60 + wM) - (sH * 60 + sM)) * 60;
+      if (targetSec <= 0) targetSec += 86400;
+
+      const rows = [];
+      let bestPct = 10, bestDiff = Infinity;
+
+      for (let pct = 100; pct >= 10; pct -= 10) {
+        const oneWay = Math.round(((35000 / pct) * Math.sqrt((1000 * dist) / minSpeed) + 10) / 2);
+        const roundTrip = oneWay * 2;
+        const fuel = Math.round(1 + picked.reduce((acc, s) => acc + s.cnt * s.fuel * (dist / 35000) * Math.pow(pct / 100 + 1, 2), 0));
+        const diff = Math.abs(roundTrip - targetSec);
+        if (diff < bestDiff) { bestDiff = diff; bestPct = pct; }
+
+        const retMin = (sH * 60 + sM + Math.round(roundTrip / 60)) % 1440;
+        const retClock = `${String(Math.floor(retMin / 60)).padStart(2, '0')}:${String(retMin % 60).padStart(2, '0')}`;
+        rows.push({ pct, oneWay, roundTrip, retClock, fuel });
+      }
+
+      document.querySelector('#flightTable tbody').innerHTML = rows.map(r => `
+        <tr class="${r.pct === bestPct ? 'row-highlight' : ''}">
+          <td><strong>${r.pct}%</strong> ${r.pct === bestPct ? '🌙 Najbliżej pobudki' : ''}</td>
+          <td>${fmtDur(r.oneWay)}</td>
+          <td><strong>${fmtDur(r.roundTrip)}</strong></td>
+          <td><strong>${r.retClock}</strong></td>
+          <td>${fmt(r.fuel)} T</td>
+        </tr>
+      `).join('');
+    }
+
+    // ========================================================================
+    // TAB 4: EXPEDITION CALCULATOR
+    // ========================================================================
+    const EXP_SHIPS = SHIPS.filter(s => s.exp);
+
+    function initExpShips() {
+      document.getElementById('expShipsGrid').innerHTML = EXP_SHIPS.map(s => `
+        <div class="form-group">
+          <label>${s.name} (${s.cost / 1000}k)</label>
+          <input type="number" id="ex_${s.id}" value="${s.id === 'sl25' ? 6 : s.id === 'x320' ? 10 : s.id === 'niszcz' ? 2 : 0}" min="0" oninput="calcExpedition()">
+        </div>
+      `).join('');
+    }
+
+    function presetExpedition(mult) {
+      const pts = Number(document.getElementById('expLeaderPts').value) || 21589;
+      const L = 40000 * Math.sqrt(Math.max(5000, pts) / 5000);
+      const target = mult * L;
+      EXP_SHIPS.forEach(s => { document.getElementById('ex_' + s.id).value = 0; });
+
+      // Balanced safe mix: ~30% combat escort (Niszczyciel + X832), ~70% transporters (SL-250 / SL-25)
+      const niszcz = Math.max(1, Math.floor((target * 0.25) / 29000));
+      const x832 = Math.max(2, Math.floor((target * 0.10) / 10000));
+      const rem = Math.max(0, target - niszcz * 29000 - x832 * 10000);
+      const sl250 = Math.floor(rem / 27000);
+      const sl25 = Math.ceil((rem - sl250 * 27000) / 12000);
+
+      document.getElementById('ex_niszcz').value = niszcz;
+      document.getElementById('ex_x832').value = x832;
+      document.getElementById('ex_sl250').value = sl250;
+      document.getElementById('ex_sl25').value = sl25;
+      calcExpedition();
+      showToast(`⚖️ Dobrano zbalansowany skład z eskortą pod próg <strong>${mult}×L</strong>.`);
+    }
+
+    function calcExpedition() {
+      const pts = Number(document.getElementById('expLeaderPts').value) || 21589;
+      const eco = Math.min(10, Math.max(0, Number(document.getElementById('expEco').value) || 0));
+      const astro = Math.max(0, Number(document.getElementById('expAstro').value) || 0);
+      const trader = document.getElementById('chkTrader').checked ? 1.2 : 1.0;
+
+      const L = Math.round(40000 * Math.sqrt(Math.max(5000, pts) / 5000));
+      const capRes = 2 * L;
+      const capShip = 4 * L;
+      const ecoBonus = eco <= 5 ? eco * 4 : 20 + (eco - 5) * 10;
+      const expSlots = Math.floor(Math.sqrt(astro));
+
+      let val = 0, cargo = 0, combatCnt = 0;
+      EXP_SHIPS.forEach(s => {
+        const cnt = Number(document.getElementById('ex_' + s.id)?.value) || 0;
+        val += cnt * s.cost;
+        cargo += cnt * s.cargo * trader;
+        if (s.combat) combatCnt += cnt;
+      });
+
+      const pctRes = Math.min(100, Math.round((val / capRes) * 100));
+      const pctShip = Math.min(100, Math.round((val / capShip) * 100));
+
+      const warns = [];
+      if (val > 0 && combatCnt === 0) warns.push('<div class="badge badge-danger" style="margin-top:6px;">⚠️ Brak eskorty bojowej — piraci zniszczą transportowce!</div>');
+      if (val > capShip * 1.08) warns.push('<div class="badge badge-warn" style="margin-top:6px;">⚠️ Przekroczono 4×L — niepotrzebne ryzyko przy Czarnej Dziurze (1%)!</div>');
+
+      document.getElementById('expResultsBox').innerHTML = `
+        <div style="margin-bottom:12px; background:var(--bg-navy); padding:10px; border-radius:var(--radius-sm); border:var(--border-gold);">
+          <div>Limit bazowy L: <strong style="color:var(--gold-light);">${fmt(L)} eq.M</strong></div>
+          <div>Sloty ekspedycji (Astrofizyka ${astro}): <strong>${expSlots} jednoczesne</strong> &nbsp;|&nbsp; Premia Ekologii: <strong>+${ecoBonus}%</strong> łupu z piratów</div>
+        </div>
+
+        <div class="res-row">
+          <div class="res-row-head"><span>Próg 100% Surowców (2×L = ${fmt(capRes)})</span><strong>${pctRes}%</strong></div>
+          <div class="progress-track"><div class="progress-fill ${pctRes >= 100 ? 'fill-ok' : 'fill-gold'}" style="width:${pctRes}%"></div></div>
+        </div>
+        <div class="res-row" style="margin-top:10px;">
+          <div class="res-row-head"><span>Próg 100% Statków (4×L = ${fmt(capShip)})</span><strong>${pctShip}%</strong></div>
+          <div class="progress-track"><div class="progress-fill ${pctShip >= 100 ? 'fill-ok' : 'fill-k'}" style="width:${pctShip}%"></div></div>
+        </div>
+
+        <div style="margin-top:12px; line-height:1.65;">
+          <div>💰 Wartość Twojej floty: <strong>${fmt(val)} eq.M</strong></div>
+          <div>📦 Ładowność floty${trader > 1 ? ' (+20% Handlarz)' : ''}: <strong>${fmt(cargo)}</strong></div>
+          <div>🏴‍☠️ Szacowana siła piratów (15–40%): <strong>${fmt(val * 0.15)} – ${fmt(val * 0.4)} eq.M</strong></div>
+        </div>
+        ${warns.join('')}
+      `;
+    }
+
+    // ========================================================================
+    // TAB 5: GALAXY 20x20 MAP & PUBLIC RADAR [IMP]
+    // ========================================================================
+    function setMapFilter(f, btn) {
+      mapFilter = f;
+      document.querySelectorAll('#mapFilterPills .pill').forEach(p => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderTorusMap();
+    }
+
+    function renderTorusMap() {
+      const sysMap = {};
+      const pushObj = (coords, obj) => {
+        const s = parseInt(String(coords).split(':')[1], 10) || 1;
+        if (!sysMap[s]) sysMap[s] = [];
+        sysMap[s].push({ ...obj, coords });
+      };
+
+      state.planets.forEach(p => pushObj(p.coords, { type: 'mine', name: p.name, sub: 'Moja planeta' }));
+      PUBLIC_RADAR.forEach(r => pushObj(r.pos, { type: 'radar', name: `${r.name} ${r.ally}`, sub: `Publiczny Radar [IMP] • ${r.count} ataków` }));
+      state.bookmarks.forEach(b => pushObj(b.coords, { type: 'target', name: b.name, sub: b.note || 'Własna zakładka' }));
+
+      const grid = document.getElementById('torusGrid');
+      grid.innerHTML = '';
+      for (let s = 1; s <= 400; s++) {
+        const cell = document.createElement('div');
+        cell.className = 'torus-cell';
+        cell.textContent = s;
+        const items = sysMap[s] || [];
+
+        if (items.length) {
+          const types = new Set(items.map(i => i.type));
+          let primary = 'target';
+          if (types.has('mine')) primary = 'mine';
+          else if (types.has('radar')) primary = 'radar';
+          cell.classList.add('cell-' + primary);
+          if (items.length > 1) cell.classList.add('cell-multi');
+          if (mapFilter !== 'all' && !types.has(mapFilter)) cell.classList.add('cell-dim');
+          cell.title = `Układ 1:${s} — ` + items.map(i => i.name).join(', ');
+        } else if (mapFilter !== 'all') {
+          cell.classList.add('cell-dim');
+        }
+
+        cell.onclick = () => showSystemDetail(s, items);
+        grid.appendChild(cell);
+      }
+    }
+
+    function showSystemDetail(sys, items) {
+      const refCoord = state.planets[0]?.coords || document.getElementById('flightStart').value || '1:120:6';
+      const refSys = parseInt(refCoord.split(':')[1], 10) || 120;
+      const pc = torusParsecs(refSys, sys).toFixed(2);
+
+      const box = document.getElementById('systemDetailBox');
+      if (!items.length) {
+        box.innerHTML = `<strong>Układ 1:${sys}</strong> (odległość od ${refCoord}: <strong>${pc} pc</strong>) — brak oznaczonych obiektów.`;
+        return;
+      }
+      box.innerHTML = `
+        <div style="font-weight:800; color:var(--gold-light); margin-bottom:6px;">🌌 Układ 1:${sys} • Odległość od ${refCoord}: ${pc} pc</div>
+        ${items.map(i => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.07);">
+            <div>
+              <strong>${i.name}</strong> <span class="coords-pill">${i.coords}</span>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${i.sub}</div>
+            </div>
+            <button class="btn btn-sm btn-gold" onclick="jumpToFlight('${i.coords}')">🚀 Policz lot</button>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function addBookmark() {
+      const name = document.getElementById('bmName').value.trim();
+      const coords = document.getElementById('bmCoords').value.trim();
+      const note = document.getElementById('bmNote').value.trim();
+      if (!name || !coords) { showToast('⚠️ Podaj nazwę i koordynaty (np. 1:150:8).'); return; }
+      state.bookmarks.push({ name, coords, note });
+      saveState();
+      renderTorusMap();
+      document.getElementById('bmName').value = '';
+      document.getElementById('bmCoords').value = '';
+      document.getElementById('bmNote').value = '';
+      showToast(`✅ Dodano własną zakładkę <strong>${name} [${coords}]</strong>.`);
+    }
+
+    function renderRadarTable() {
+      document.querySelector('#radarTable tbody').innerHTML = PUBLIC_RADAR.map(r => `
+        <tr>
+          <td><strong>${r.name}</strong></td>
+          <td>${r.ally}</td>
+          <td><span class="coords-pill">${r.pos}</span></td>
+          <td><span class="badge badge-danger">${r.count}</span></td>
+          <td><button class="btn btn-sm btn-gold" onclick="jumpToFlight('${r.pos}')">🚀 Policz lot</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function jumpToFlight(coords) {
+      document.getElementById('flightTarget').value = coords;
+      switchTab('tab-loty');
+      calcFlight();
+      showToast(`🚀 Przeniesiono <strong>${coords}</strong> do Kalkulatora Lotów.`);
+    }
+
+    // ========================================================================
+    // LIVE CLOCK & TICK LOOP
+    // ========================================================================
+    function tick() {
+      const now = new Date();
+      document.getElementById('cetClock').textContent = now.toLocaleTimeString('pl-PL', { timeZone: 'Europe/Warsaw' }) + ' CET';
+
+      // Check alarms
+      const hhmm = now.toLocaleTimeString('pl-PL', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' });
+      state.reminders.forEach(r => {
+        const key = `${r.id}_${hhmm}`;
+        if (r.alarm && !r.done && r.time === hhmm && !firedAlarms.has(key)) {
+          firedAlarms.add(key);
+          if (state.alarmsEnabled) {
+            playAlarmChime();
+            showToast(`🔔 ALARM (${r.time}): ${r.text}`);
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification(`IMPERIUM [IMP] — ${r.time}`, { body: r.text });
+            }
+          }
+        }
+      });
+
+      // Update live planet resources
+      state.planets.forEach((p, i) => {
+        const elM = document.getElementById(`pl-${i}-m`);
+        if (elM) {
+          const live = getLiveRes(p);
+          elM.textContent = fmt(live.m);
+          document.getElementById(`pl-${i}-k`).textContent = fmt(live.k);
+          document.getElementById(`pl-${i}-t`).textContent = fmt(live.t);
+        }
+      });
+    }
+
+    function renderAll() {
+      updateAlarmBtn();
+      renderEmpire();
+      renderAutoAudit();
+      renderReminders();
+      renderTorusMap();
+      renderRadarTable();
+      calcFlight();
+      calcExpedition();
+    }
+
+    window.onload = function () {
+      initFlightShips();
+      initExpShips();
+      renderAll();
+      tick();
+      setInterval(tick, 1000);
+    };
+  </script>
+</body>
+</html>
